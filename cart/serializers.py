@@ -18,3 +18,8 @@ class CartItemSerializer(serializers.ModelSerializer):
 
     def get_line_total(self, obj):
         return obj.product.price * obj.quantity
+
+
+class AddToCartSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(default=1, min_value=1)

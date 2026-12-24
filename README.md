@@ -49,7 +49,7 @@ For every issue in `fixes/`:
 
 | # | Issue | Status | Doc |
 | --- | --- | --- | --- |
-| 01 | Cart Quantity Validation | Open | `fixes/01-cart-quantity-validation.md` |
+| 01 | Cart Quantity Validation | Fixed | [01-cart-quantity-validation.md](fixes/01-cart-quantity-validation.md) |
 | 02 | User Purchase Limits (Quota Management) | Open | `fixes/02-user-purchase-limits.md` |
 | 03 | Inventory Stock Check & Atomic Deduction | Open | `fixes/03-inventory-stock-validation.md` |
 | 04 | Order Object-Level Permissions (IDOR) | Open | `fixes/04-order-permissions.md` |

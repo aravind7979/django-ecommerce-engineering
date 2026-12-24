@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from catalog.models import Product
 from .models import CartItem
-from .serializers import CartItemSerializer
+from .serializers import AddToCartSerializer, CartItemSerializer
 
 
 @api_view(['GET'])
@@ -21,19 +21,34 @@ def cart_detail(request):
 
 @api_view(['POST'])
 def add_to_cart(request):
-    product_id = request.data.get('product_id')
-    quantity = int(request.data.get('quantity', 1))
+    serializer = AddToCartSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    product_id = serializer.validated_data['product_id']
+    quantity = serializer.validated_data['quantity']
 
     product = get_object_or_404(Product, pk=product_id, is_active=True)
 
-    cart_item, created = CartItem.objects.get_or_create(
-        user=request.user,
-        product=product,
-        defaults={'quantity': quantity},
-    )
-    if not created:
-        cart_item.quantity += quantity
-        cart_item.save()
+    existing_item = CartItem.objects.filter(user=request.user, product=product).first()
+    new_quantity = (existing_item.quantity if existing_item else 0) + quantity
+
+    if new_quantity > product.stock:
+        return Response(
+            {'error': f'Only {product.stock} unit(s) available in stock'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if existing_item:
+        existing_item.quantity = new_quantity
+        existing_item.save()
+        cart_item = existing_item
+    else:
+        cart_item = CartItem.objects.create(
+            user=request.user,
+            product=product,
+            quantity=quantity,
+        )
 
     return Response(CartItemSerializer(cart_item).data, status=status.HTTP_200_OK)
 
