@@ -1,10 +1,11 @@
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from cart.models import CartItem
-from quotas.models import UserPurchaseLimit
+from quotas.services import validate_purchase_limits
 from .models import Order, OrderItem
 from .serializers import OrderSerializer
 
@@ -24,14 +25,10 @@ def checkout_order(request):
     total_quantity = sum(item.quantity for item in cart_items)
     total_amount = sum(item.product.price * item.quantity for item in cart_items)
 
-    limit = UserPurchaseLimit.objects.filter(user=request.user).first()
-    if limit is not None:
-        existing_orders = Order.objects.filter(user=request.user).count()
-        if existing_orders > limit.max_orders:
-            return Response(
-                {'error': 'Maximum order limit reached'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+    try:
+        validate_purchase_limits(request.user, total_quantity, total_amount)
+    except ValidationError as exc:
+        return Response({'error': exc.messages[0]}, status=status.HTTP_400_BAD_REQUEST)
 
     order = Order.objects.create(
         user=request.user,
